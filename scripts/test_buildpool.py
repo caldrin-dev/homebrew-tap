@@ -12,6 +12,11 @@ import buildpool
 
 
 class BuildpoolTest(unittest.TestCase):
+    def test_release_identity_is_fixed_by_tag(self):
+        self.assertEqual(buildpool.release_repo("v0.7.3"), "pecheriere/buildpool")
+        for tag in ("v0.7.4", "v0.2.2", "v1.0.0"):
+            self.assertEqual(buildpool.release_repo(tag), "caldrin-dev/buildpool")
+
     def test_latest_ignores_drafts_and_prereleases_and_orders_semantically(self):
         pages = [
             [
