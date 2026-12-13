@@ -75,7 +75,11 @@ merging. Both the first formula and later updates use this path.
 Changes to an existing formula and Buildpool's verified first formula merge that way.
 Any other change merges only if the maintainer signed each of its
 commits with a key in [`maintainer-signers`](maintainer-signers): CI's `scope`
-check refuses it otherwise.
+check refuses it otherwise. Warden holds the maintainer commit key. Use
+a commit-signing grant and `git commit -S -s` with Warden configured as
+the Git signer. The grant permits signing during its lifetime. Review
+changes to verification policy before merging. Each project still has
+its own release keys.
 
 So landfall's first formula is added by hand: `bump` skips landfall until
 `Formula/landfall.rb` exists, and its pull request would add a file, which
