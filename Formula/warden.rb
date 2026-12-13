@@ -3,26 +3,26 @@
 # This repository's CI checks every checksum here against that manifest.
 class Warden < Formula
   desc "Command-line client for the warden approval broker"
-  homepage "https://github.com/pecheriere/warden"
+  homepage "https://github.com/caldrin-dev/warden"
   license any_of: ["MIT", "Apache-2.0"]
 
   on_macos do
     depends_on arch: :arm64
 
     on_arm do
-      url "https://github.com/pecheriere/warden/releases/download/v0.22.0/warden-0.22.0-macos-arm64.tar.gz"
-      sha256 "9ad3828ee2bd2d5e43a2f6ffc36eb17f84c0b48c9261c10ab86f3f3edd453baf"
+      url "https://github.com/caldrin-dev/warden/releases/download/v0.22.1/warden-0.22.1-macos-arm64.tar.gz"
+      sha256 "ffbe491af16cb2241166b2b1f46569ada11b5d56fb3352ad0a426008f6dcc2bc"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/pecheriere/warden/releases/download/v0.22.0/warden-0.22.0-linux-arm64.tar.gz"
-      sha256 "53765e2549395e0f8fbe9beff4fec7f454e4f20f1da8ebcfb96c1f45a2796ced"
+      url "https://github.com/caldrin-dev/warden/releases/download/v0.22.1/warden-0.22.1-linux-arm64.tar.gz"
+      sha256 "6c87ced85a1fdfe5bbcb541b495880d3b5bbc6e0e0766ed00e4a52594e0d3d9f"
     end
     on_intel do
-      url "https://github.com/pecheriere/warden/releases/download/v0.22.0/warden-0.22.0-linux-amd64.tar.gz"
-      sha256 "b53568ee93f38c916a9b177a5f77d9b70d69023376e99b57302596fe9213ed35"
+      url "https://github.com/caldrin-dev/warden/releases/download/v0.22.1/warden-0.22.1-linux-amd64.tar.gz"
+      sha256 "8c3feb1b4e42c21825f18025b9398535e57a1f3cb37d38b826bbd517a95a2fa3"
     end
   end
 
