@@ -133,15 +133,13 @@ The database runs as a local Dolt server that `bd` starts on demand. Its data li
 
 The maintainer does this once, in the repository's settings:
 
-- Create a fine-grained personal access token for this repository only, with
-  read and write access to Contents and Pull requests, and no Workflows
-  permission. Store it as `HOMEBREW_TAP_TOKEN` in an environment named
-  `homebrew-bump` whose deployment rule allows `main` only. Only `bump`'s `propose`
-  job uses that environment.
-  It opens the pull request, so that its checks run, but does not write the
-  formula's commit: `main` requires signed commits, and GitHub signs a commit made
-  through the API only for an app, never for a personal token. `propose` writes
-  that commit with its own `GITHUB_TOKEN`, which GitHub signs.
+- Install a dedicated private GitHub App on this repository alone. Disable
+  webhooks and grant only Contents and Pull requests read and write access
+  alongside required Metadata read access. In the `homebrew-bump` environment,
+  allow deployments only from `main`. Set the variable `TAP_APP_CLIENT_ID`
+  and the secret `TAP_APP_PRIVATE_KEY`. Only `propose` uses this environment.
+  It writes the signed formula commit with `GITHUB_TOKEN` and opens the pull
+  request with a fresh App token so the required checks run.
 - Turn on `allow_auto_merge`, so a bump pull request can merge once its checks
   pass.
 - In the `main` ruleset, require branches to be up to date before merging, so the
@@ -151,7 +149,8 @@ The maintainer does this once, in the repository's settings:
   `landfall-formula (macos-arm64)`, `landfall-formula (linux-amd64)`,
   `landfall-formula (linux-arm64)`, `zizmor` and `dependency-review`.
 
-When the token expires, `propose` fails: replace it, then rerun the run.
+When rotating the App key, update the environment secret and verify a bump
+before revoking the previous key.
 
 This repository has no package dependencies, so it has no advisory scan beyond
 Dependabot's alerts for its actions.
