@@ -12,13 +12,38 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import landfall
 
-REPO = "pecheriere/buildpool"
-WORKFLOW = f"https://github.com/{REPO}/.github/workflows/release.yml"
+REPO = "caldrin-dev/buildpool"
 SIGNERS = Path(__file__).resolve().parent.parent / "buildpool-release-signers"
 NUMBER = r"(?:0|[1-9][0-9]*)"
 VERSION = re.compile(rf"({NUMBER})\.({NUMBER})\.({NUMBER})")
 FORMULA = "Formula/buildpool.rb"
 PLATFORMS = ("macos-arm64", "linux-amd64", "linux-arm64")
+
+
+# The signed release workflow and the published formula retain their original URLs.
+# Only these exact pre-transfer tags can use the former identity.
+# Git blob IDs of verified SLSA bundles in docs/release-attestations.
+LEGACY_BUNDLES = {
+    "v0.1.0": "b38f3a503545e7d563735f9c773acde32bfe6049",
+    "v0.2.0": "0e3a92203890a96cc1356831d7129eed2d5b374c",
+    "v0.2.1": "1e623c33087650eb8145bdcff3f2e3b2b7a8268a",
+    "v0.3.0": "992ebf7ec28eb43245e43503cf29df3e86e47dba",
+    "v0.3.1": "847facf99a3d262ec8060d62a5903f1be6de1cae",
+    "v0.3.2": "0da9f94c5bed83c2046e8c999f6e17332810999e",
+    "v0.4.0": "087b0189ea03cf13ded5d3883240960fbe1992b4",
+    "v0.4.1": "bc2c0caef911565454a1e3ffdaf1b6aa02026fda",
+    "v0.4.2": "3b2753c377e30e7c3b0e7d4b7d2a512fa1a80061",
+    "v0.5.0": "f04a0bff1610e153f1260dca0cc306727d683d2c",
+    "v0.6.0": "7a6a7fb4f69d19121db1d1818f76d5f05abe3501",
+    "v0.7.0": "839eec2381852481056443acd0cdbbd9741db929",
+    "v0.7.1": "b6912eb90a804b0915a92a1d75d3bdb5ba97cc2b",
+    "v0.7.2": "ec3044b4f4d1e70b564ab8f1f19da56b742334bd",
+    "v0.7.3": "4ac21ecee69938b6b60079a487239803b39f1ea1",
+}
+
+
+def release_repo(tag: str) -> str:
+    return "pecheriere/buildpool" if tag in LEGACY_BUNDLES else REPO
 
 
 class BuildpoolError(Exception):
@@ -102,8 +127,18 @@ def verified_checksums(version: str) -> dict[str, str]:
         landfall.run(["gh", "release", "download", f"v{version}", "--repo", REPO,
                       "--pattern", path.name, "--dir", tmp], f"downloading v{version} checksums")
         ref = f"refs/tags/v{version}"
-        landfall.run(["gh", "attestation", "verify", str(path), f"--repo={REPO}",
-                      f"--cert-identity={WORKFLOW}@{ref}", f"--source-ref={ref}",
+        tag = f"v{version}"
+        signer = release_repo(tag)
+        options = []
+        if tag in LEGACY_BUNDLES:
+            bundle = Path(tmp) / "attestation.jsonl"
+            blob = LEGACY_BUNDLES[tag]
+            bundle.write_bytes(landfall.run(
+                ["gh", "api", f"repos/{REPO}/git/blobs/{blob}", "-H", "Accept: application/vnd.github.raw+json"],
+                f"retrieving the archived attestation for {tag}"))
+            options = ["--bundle", str(bundle)]
+        landfall.run(["gh", "attestation", "verify", str(path), f"--repo={signer}", *options,
+                      f"--cert-identity=https://github.com/{signer}/.github/workflows/release.yml@{ref}", f"--source-ref={ref}",
                       f"--source-digest={commit}", "--deny-self-hosted-runners"],
                      f"verifying v{version} checksums")
         return checksums(path.read_text(encoding="ascii"), version)
@@ -113,10 +148,11 @@ def render(version: str) -> bytes:
     version_key(version)
     sums = verified_checksums(version)
     assets = filenames(version)
-    url = f"https://github.com/{REPO}/releases/download/v{version}"
+    origin = release_repo(f"v{version}")
+    url = f"https://github.com/{origin}/releases/download/v{version}"
     return f'''class Buildpool < Formula
   desc "Remote build pool client and controller"
-  homepage "https://github.com/{REPO}"
+  homepage "https://github.com/{origin}"
   version "{version}"
 
   on_macos do
