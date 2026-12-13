@@ -37,12 +37,12 @@ import urllib.request
 from collections.abc import Callable
 from pathlib import Path
 
-REPO = "pecheriere/warden"
+REPO = "caldrin-dev/warden"
+LEGACY_REPO = "pecheriere/warden"
 # The name release-signers lists warden's release keys under. ssh-keygen looks it up
 # in that file only: a signature does not carry it.
 IDENTITY = "warden-release"
 NAMESPACE = "warden-release"
-WORKFLOW = f"https://github.com/{REPO}/.github/workflows/release.yml"
 SIGNERS = Path(__file__).resolve().parent.parent / "release-signers"
 # Each platform the release ships a CLI archive for, in the order the formula
 # lists them.
@@ -56,7 +56,7 @@ TEMPLATE = """\
 # This repository's CI checks every checksum here against that manifest.
 class Warden < Formula
   desc "Command-line client for the warden approval broker"
-  homepage "https://github.com/pecheriere/warden"
+  homepage "https://github.com/{repo}"
   license any_of: ["MIT", "Apache-2.0"]
 
   on_macos do
@@ -94,8 +94,13 @@ class FormulaError(Exception):
     pass
 
 
+def release_repo(version: str) -> str:
+    # Keep previously published formulae byte-identical across the transfer.
+    return LEGACY_REPO if version_key(version) <= (0, 22, 0) else REPO
+
+
 def download_url(version: str, name: str) -> str:
-    return f"https://github.com/{REPO}/releases/download/v{version}/{name}"
+    return f"https://github.com/{release_repo(version)}/releases/download/v{version}/{name}"
 
 
 def archive_name(version: str, platform: str) -> str:
@@ -155,16 +160,20 @@ def checksums(manifest: bytes, version: str) -> dict[str, str]:
 
 
 def attestation_command(path: Path, version: str) -> list[str]:
+    repo = release_repo(version)
+    workflow = f"https://github.com/{repo}/.github/workflows/release.yml"
+    # GitHub retains old attestations under the original owner. Pin the
+    # workflow identity and tag in both cases, with no alternate signer.
     return [
         "gh",
         "attestation",
         "verify",
         str(path),
         "--hostname=github.com",
-        f"--repo={REPO}",
+        "--owner=pecheriere" if repo == LEGACY_REPO else f"--repo={REPO}",
         # The exact identity of the workflow run that signed it: release.yml at
         # the release's tag, not a pattern that a longer file name could match.
-        f"--cert-identity={WORKFLOW}@refs/tags/v{version}",
+        f"--cert-identity={workflow}@refs/tags/v{version}",
         f"--source-ref=refs/tags/v{version}",
         "--deny-self-hosted-runners",
     ]
@@ -203,7 +212,7 @@ def verify_archives(
 
 def render(version: str, sums: dict[str, str]) -> str:
     urls = {p: download_url(version, archive_name(version, p)) for p in PLATFORMS}
-    return TEMPLATE.format(url=urls, sha=sums)
+    return TEMPLATE.format(repo=release_repo(version), url=urls, sha=sums)
 
 
 def signed_formula(
@@ -224,7 +233,7 @@ def signed_formula(
 
 
 def formula_version(text: str) -> str:
-    match = re.search(r'url "https://github\.com/pecheriere/warden/releases/download/v([0-9.]+)/', text)
+    match = re.search(r'url "https://github\.com/(?:pecheriere|caldrin-dev)/warden/releases/download/v([0-9.]+)/', text)
     if not match:
         raise FormulaError("the formula has no warden release URL")
     return match.group(1)

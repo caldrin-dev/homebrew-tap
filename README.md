@@ -3,7 +3,7 @@
 The Homebrew tap for these commands. Each formula installs the release's prebuilt
 binary for macOS on Apple silicon, and for Linux on x86-64 and arm64.
 
-- [warden](https://github.com/pecheriere/warden)'s `warden`, the client agents run
+- [warden](https://github.com/caldrin-dev/warden)'s `warden`, the client agents run
   to ask a warden broker for access:
 
   ```sh
@@ -36,7 +36,7 @@ release workflow built it at the release's tag, on GitHub's runners. The `bump`
 workflow makes the same checks before it writes a formula.
 
 To check a binary yourself, follow warden's
-[verifying a release](https://github.com/pecheriere/warden/blob/main/docs/verifying-releases.md):
+[verifying a release](https://github.com/caldrin-dev/warden/blob/main/docs/verifying-releases.md):
 the archive Homebrew downloaded is in `brew --cache pecheriere/tap/warden`.
 
 landfall's formula is the one its release ships, `landfall.rb`, byte for byte.
@@ -86,3 +86,8 @@ stable release and commits the file, signed. Every later bump is automatic.
 ## License
 
 MIT or Apache-2.0, at your option, like warden and landfall.
+
+Warden releases through 0.22.0 retain the original formula URLs and
+`pecheriere/warden` workflow identity. Later releases use
+`caldrin-dev/warden`. The verifier selects one publisher by version and
+requires the exact release workflow at the signed tag.

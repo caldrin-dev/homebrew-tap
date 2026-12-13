@@ -34,7 +34,7 @@ def no_attestation(path: Path, version: str) -> None:
 def manifest_for(version: str, sums: dict[str, str]) -> bytes:
     lines = [f"{'0' * 64}  warden-demo-{version}-linux-amd64.tar.gz"]
     lines += [f"{sums[p]}  warden-{version}-{p}.tar.gz" for p in formula.PLATFORMS]
-    lines.append(f"{'1' * 64}  ghcr.io/pecheriere/warden:{version}")
+    lines.append(f"{'1' * 64}  ghcr.io/caldrin-dev/warden:{version}")
     return ("\n".join(lines) + "\n").encode()
 
 
@@ -61,7 +61,7 @@ class SignedFormulaTest(unittest.TestCase):
         return (self.dir / "manifest.sig").read_bytes()
 
     def served(self, manifest: bytes, signature: bytes) -> dict[str, bytes]:
-        base = f"https://github.com/pecheriere/warden/releases/download/v{VERSION}/warden-{VERSION}-SHA256SUMS"
+        base = f"https://github.com/caldrin-dev/warden/releases/download/v{VERSION}/warden-{VERSION}-SHA256SUMS"
         files = {base: manifest, base + ".sig": signature}
         files.update({archive_url(VERSION, p): data for p, data in ARCHIVES.items()})
         return files
@@ -72,7 +72,7 @@ class SignedFormulaTest(unittest.TestCase):
         text = formula.signed_formula(VERSION, self.signers, files.__getitem__, no_attestation)
         for platform in formula.PLATFORMS:
             self.assertIn(f'sha256 "{SUMS[platform]}"', text)
-            url = f"https://github.com/pecheriere/warden/releases/download/v{VERSION}/warden-{VERSION}-{platform}.tar.gz"
+            url = f"https://github.com/caldrin-dev/warden/releases/download/v{VERSION}/warden-{VERSION}-{platform}.tar.gz"
             self.assertIn(f'url "{url}"', text)
         self.assertIn('assert_equal "warden #{version}"', text)
         self.assertEqual(formula.formula_version(text), VERSION)
@@ -188,12 +188,29 @@ class SignedFormulaTest(unittest.TestCase):
         self.assertEqual(command[:3], ["gh", "attestation", "verify"])
         for flag in (
             "--hostname=github.com",
-            "--repo=pecheriere/warden",
-            f"--cert-identity=https://github.com/pecheriere/warden/.github/workflows/release.yml@refs/tags/v{VERSION}",
+            "--repo=caldrin-dev/warden",
+            f"--cert-identity=https://github.com/caldrin-dev/warden/.github/workflows/release.yml@refs/tags/v{VERSION}",
             f"--source-ref=refs/tags/v{VERSION}",
             "--deny-self-hosted-runners",
         ):
             self.assertIn(flag, command)
+
+    def test_transfer_boundary_preserves_workflow_and_formula(self) -> None:
+        for version, owner in (("0.22.0", "pecheriere"), ("0.22.1", "caldrin-dev"), ("0.23.0", "caldrin-dev")):
+            with self.subTest(version=version):
+                command = formula.attestation_command(Path("archive"), version)
+                scope = "--owner=pecheriere" if owner == "pecheriere" else "--repo=caldrin-dev/warden"
+                self.assertIn(scope, command)
+                self.assertIn(
+                    f"--cert-identity=https://github.com/{owner}/warden/.github/workflows/release.yml@refs/tags/v{version}",
+                    command,
+                )
+                self.assertIn(f"--source-ref=refs/tags/v{version}", command)
+                self.assertIn("--deny-self-hosted-runners", command)
+                text = formula.render(version, SUMS)
+                self.assertIn(f'homepage "https://github.com/{owner}/warden"', text)
+                self.assertIn(f'url "https://github.com/{owner}/warden/releases/download/v{version}/', text)
+                self.assertEqual(formula.formula_version(text), version)
 
     def test_refuses_archive_without_attestation(self) -> None:
         refs = {digest: f"refs/tags/v{VERSION}" for digest in list(SUMS.values())[1:]}
@@ -252,7 +269,7 @@ class FetchTest(unittest.TestCase):
 
     def test_refuses_plain_http(self) -> None:
         with self.assertRaisesRegex(formula.FormulaError, "not https"):
-            formula.fetch("http://github.com/pecheriere/warden/releases/download/v1.2.3/x")
+            formula.fetch("http://github.com/caldrin-dev/warden/releases/download/v1.2.3/x")
 
 
 class FormulaVersionTest(unittest.TestCase):
