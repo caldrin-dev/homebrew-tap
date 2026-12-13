@@ -41,6 +41,8 @@ on:
 permissions: {}
 
 env:
+  # Keep automated formula installs out of Homebrew analytics.
+  HOMEBREW_NO_ANALYTICS: "1"
   # The tap's first commit, before it had a formula or scripts.
   FIRST_COMMIT: 1602cb4a28899d81063bbaeabc921d38ee091310
 
