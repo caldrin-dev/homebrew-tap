@@ -168,19 +168,19 @@ jobs:
         run: |
           brew update --quiet
           brew --version
-          tap="$(brew --repository)/Library/Taps/pecheriere/homebrew-tap"
+          tap="$(brew --repository)/Library/Taps/caldrin-dev/homebrew-tap"
           mkdir -p "$(dirname "$tap")"
           ln -s "$GITHUB_WORKSPACE" "$tap"
       # As the README says: install by full name, which also trusts the formula.
       - name: Install and test
         run: |
-          brew install pecheriere/tap/warden
-          brew test pecheriere/tap/warden
+          brew install caldrin-dev/tap/warden
+          brew test caldrin-dev/tap/warden
           warden --version
       - name: Style and audit
         run: |
-          brew style pecheriere/tap/warden
-          brew audit --strict --online pecheriere/tap/warden
+          brew style caldrin-dev/tap/warden
+          brew audit --strict --online caldrin-dev/tap/warden
 
   # As manifest, for landfall: the base's scripts/landfall.py and
   # landfall-release-signers judge the change, which is read from git as data.
@@ -276,24 +276,24 @@ jobs:
         run: |
           brew update --quiet
           brew --version
-          tap="$(brew --repository)/Library/Taps/pecheriere/homebrew-tap"
+          tap="$(brew --repository)/Library/Taps/caldrin-dev/homebrew-tap"
           mkdir -p "$(dirname "$tap")"
           ln -s "$GITHUB_WORKSPACE" "$tap"
       # As the README says: install by full name, which also trusts the formula.
       - name: Install and test
         if: hashFiles('Formula/landfall.rb') != ''
         run: |
-          brew install pecheriere/tap/landfall
-          brew test pecheriere/tap/landfall
+          brew install caldrin-dev/tap/landfall
+          brew test caldrin-dev/tap/landfall
           landfall --version
       - name: Style and audit
         if: hashFiles('Formula/landfall.rb') != ''
         run: |
-          brew style pecheriere/tap/landfall
-          brew audit --strict --online pecheriere/tap/landfall
+          brew style caldrin-dev/tap/landfall
+          brew audit --strict --online caldrin-dev/tap/landfall
 
       - name: Install and test Buildpool
         if: hashFiles('Formula/buildpool.rb') != ''
         run: |
-          brew install pecheriere/tap/buildpool
-          brew test pecheriere/tap/buildpool
+          brew install caldrin-dev/tap/buildpool
+          brew test caldrin-dev/tap/buildpool

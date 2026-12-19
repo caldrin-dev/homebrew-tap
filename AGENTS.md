@@ -102,8 +102,8 @@ The database runs as a local Dolt server that `bd` starts on demand. Its data li
   python3 -I scripts/formula.py check Formula/warden.rb   # needs gh, logged in
   python3 -I scripts/landfall.py check-tree . HEAD . origin/main   # needs gh, logged in, once the formula exists
   python3 -I scripts/scope.py . origin/main HEAD
-  brew style pecheriere/tap/warden
-  brew audit --strict --online pecheriere/tap/warden
+  brew style caldrin-dev/tap/warden
+  brew audit --strict --online caldrin-dev/tap/warden
   uvx zizmor@1.31.1 .   # when a workflow or the Dependabot config changes
   ```
 

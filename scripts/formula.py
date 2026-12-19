@@ -52,7 +52,7 @@ SHA256 = re.compile(r"[0-9a-f]{64}")
 
 TEMPLATE = """\
 # Written by this tap's bump workflow for each warden release, from the release's
-# signed manifest: https://github.com/pecheriere/homebrew-tap/blob/main/.github/workflows/bump.yml
+# signed manifest: https://github.com/{tap_owner}/homebrew-tap/blob/main/.github/workflows/bump.yml
 # This repository's CI checks every checksum here against that manifest.
 class Warden < Formula
   desc "Command-line client for the warden approval broker"
@@ -212,7 +212,9 @@ def verify_archives(
 
 def render(version: str, sums: dict[str, str]) -> str:
     urls = {p: download_url(version, archive_name(version, p)) for p in PLATFORMS}
-    return TEMPLATE.format(repo=release_repo(version), url=urls, sha=sums)
+    # The released formula must still match the verifier byte for byte.
+    repo = release_repo(version)
+    return TEMPLATE.format(repo=repo, tap_owner=repo.split("/")[0], url=urls, sha=sums)
 
 
 def signed_formula(
