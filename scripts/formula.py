@@ -47,6 +47,8 @@ SIGNERS = Path(__file__).resolve().parent.parent / "release-signers"
 # Each platform the release ships a CLI archive for, in the order the formula
 # lists them.
 PLATFORMS = ("macos-arm64", "linux-arm64", "linux-amd64")
+# The last release whose CLI archive has no claude-plugin directory.
+LAST_WITHOUT_PLUGIN = (0, 29, 0)
 VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
 SHA256 = re.compile(r"[0-9a-f]{64}")
 
@@ -80,7 +82,7 @@ class Warden < Formula
   end
 
   def install
-    bin.install "warden"
+    bin.install "warden"{plugin}
   end
 
   test do
@@ -88,6 +90,10 @@ class Warden < Formula
   end
 end
 """
+
+# The Claude Code plugin as a marketplace of its own, so an account loads its hooks
+# from the installed release: /opt/homebrew/opt/warden/share/warden/claude-plugin.
+INSTALL_PLUGIN = '\n    pkgshare.install "claude-plugin"'
 
 
 class FormulaError(Exception):
@@ -97,6 +103,11 @@ class FormulaError(Exception):
 def release_repo(version: str) -> str:
     # Keep previously published formulae byte-identical across the transfer.
     return LEGACY_REPO if version_key(version) <= (0, 22, 0) else REPO
+
+
+def install_plugin(version: str) -> str:
+    # Keep previously published formulae byte-identical: their archives have no plugin.
+    return "" if version_key(version) <= LAST_WITHOUT_PLUGIN else INSTALL_PLUGIN
 
 
 def download_url(version: str, name: str) -> str:
@@ -212,7 +223,7 @@ def verify_archives(
 
 def render(version: str, sums: dict[str, str]) -> str:
     urls = {p: download_url(version, archive_name(version, p)) for p in PLATFORMS}
-    return TEMPLATE.format(repo=release_repo(version), url=urls, sha=sums)
+    return TEMPLATE.format(repo=release_repo(version), url=urls, sha=sums, plugin=install_plugin(version))
 
 
 def signed_formula(
