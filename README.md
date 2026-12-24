@@ -10,6 +10,11 @@ binary for macOS on Apple silicon, and for Linux on x86-64 and arm64.
   brew install pecheriere/tap/warden
   ```
 
+  Releases after 0.29.0 also install warden's Claude Code plugin, in
+  `$(brew --prefix warden)/share/warden/claude-plugin`. warden's
+  [agent usage](https://github.com/caldrin-dev/warden/blob/main/docs/agent-usage.md#the-plugin-from-homebrew)
+  says how to load it.
+
 - [landfall](https://github.com/pecheriere/landfall)'s `landfall`, the command line
   for landfall's continuous delivery for self-hosters. Its formula arrives with
   landfall's first stable release; release candidates are never published here.

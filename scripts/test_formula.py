@@ -212,6 +212,14 @@ class SignedFormulaTest(unittest.TestCase):
                 self.assertIn(f'url "https://github.com/{owner}/warden/releases/download/v{version}/', text)
                 self.assertEqual(formula.formula_version(text), version)
 
+    def test_installs_the_plugin_from_the_first_release_that_has_it(self) -> None:
+        line = '    bin.install "warden"\n    pkgshare.install "claude-plugin"\n  end\n'
+        for version, expected in (("0.28.0", False), ("0.29.0", False), ("0.29.1", True), ("0.30.0", True)):
+            with self.subTest(version=version):
+                text = formula.render(version, SUMS)
+                self.assertEqual(line in text, expected)
+                self.assertEqual("claude-plugin" in text, expected)
+
     def test_refuses_archive_without_attestation(self) -> None:
         refs = {digest: f"refs/tags/v{VERSION}" for digest in list(SUMS.values())[1:]}
         with self.assertRaisesRegex(formula.FormulaError, "no matching attestation"):
