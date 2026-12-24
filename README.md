@@ -1,4 +1,4 @@
-# pecheriere/homebrew-tap
+# caldrin-dev/homebrew-tap
 
 The Homebrew tap for these commands. Each formula installs the release's prebuilt
 binary for macOS on Apple silicon, and for Linux on x86-64 and arm64.
@@ -7,7 +7,7 @@ binary for macOS on Apple silicon, and for Linux on x86-64 and arm64.
   to ask a warden broker for access:
 
   ```sh
-  brew install pecheriere/tap/warden
+  brew install caldrin-dev/tap/warden
   ```
 
 - [landfall](https://github.com/pecheriere/landfall)'s `landfall`, the command line
@@ -15,12 +15,26 @@ binary for macOS on Apple silicon, and for Linux on x86-64 and arm64.
   landfall's first stable release; release candidates are never published here.
 
   ```sh
-  brew install pecheriere/tap/landfall
+  brew install caldrin-dev/tap/landfall
   ```
 
 Naming the formula in full also tells Homebrew to trust it, which it needs for a
 tap outside its own. After that, `brew upgrade` updates the command with
 everything else.
+
+## Existing installations
+
+If you already use `pecheriere/tap`, keep that local name for installed
+formulae and point the tap at the new upstream. This avoids installing a
+second copy of the tap or reinstalling a running service.
+
+```sh
+brew tap --custom-remote pecheriere/tap https://github.com/caldrin-dev/homebrew-tap
+brew update
+```
+
+Use your existing local name in fully qualified commands on that machine.
+New installs use `caldrin-dev/tap`. The release signing keys are unchanged.
 
 ## What you get
 
@@ -37,7 +51,7 @@ workflow makes the same checks before it writes a formula.
 
 To check a binary yourself, follow warden's
 [verifying a release](https://github.com/caldrin-dev/warden/blob/main/docs/verifying-releases.md):
-the archive Homebrew downloaded is in `brew --cache pecheriere/tap/warden`.
+the archive Homebrew downloaded is in `brew --cache caldrin-dev/tap/warden`.
 
 landfall's formula is the one its release ships, `landfall.rb`, byte for byte.
 CI accepts it only if the release's tag carries a good signature from the key in
@@ -52,8 +66,8 @@ together keep anything but the verified formula out of a bump.
 
 ## Buildpool
 
-After the first signed stable release lands, install the CLI and controller with
-`brew install pecheriere/tap/buildpool`. The controller command is `buildpool serve`.
+Install the CLI and controller with `brew install caldrin-dev/tap/buildpool`.
+The controller command is `buildpool serve`.
 The tap watches published stable Buildpool releases on the same schedule as
 Warden and Landfall. It verifies the release tag against
 [`buildpool-release-signers`](buildpool-release-signers) and checks that the tagged

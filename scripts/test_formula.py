@@ -209,6 +209,7 @@ class SignedFormulaTest(unittest.TestCase):
                 self.assertIn("--deny-self-hosted-runners", command)
                 text = formula.render(version, SUMS)
                 self.assertIn(f'homepage "https://github.com/{owner}/warden"', text)
+                self.assertIn(f"https://github.com/{owner}/homebrew-tap/blob/main/.github/workflows/bump.yml", text)
                 self.assertIn(f'url "https://github.com/{owner}/warden/releases/download/v{version}/', text)
                 self.assertEqual(formula.formula_version(text), version)
 
