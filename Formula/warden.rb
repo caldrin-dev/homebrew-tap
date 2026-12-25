@@ -10,19 +10,19 @@ class Warden < Formula
     depends_on arch: :arm64
 
     on_arm do
-      url "https://github.com/caldrin-dev/warden/releases/download/v0.30.0/warden-0.30.0-macos-arm64.tar.gz"
-      sha256 "baa023ba656f4f10a13ef01126e82b26b266850dd4272617ba5b22ede55cd16d"
+      url "https://github.com/caldrin-dev/warden/releases/download/v0.31.0/warden-0.31.0-macos-arm64.tar.gz"
+      sha256 "a439877905243dedee1fe3396c78f4232187e948f29e1a3af8bd2c0bc24f3356"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/caldrin-dev/warden/releases/download/v0.30.0/warden-0.30.0-linux-arm64.tar.gz"
-      sha256 "39a48ae945530a5d56f87bf5d155b6c7fd8ea1e088bc8e6cf810e9cf6acb749e"
+      url "https://github.com/caldrin-dev/warden/releases/download/v0.31.0/warden-0.31.0-linux-arm64.tar.gz"
+      sha256 "76088c0182201d9579dc3a6ec2e7d0f74270a837b6a97b1502d476b3b7d8ad6c"
     end
     on_intel do
-      url "https://github.com/caldrin-dev/warden/releases/download/v0.30.0/warden-0.30.0-linux-amd64.tar.gz"
-      sha256 "5fcfe17088be22896c55ac16e75090f26312737208bc7e68b475c074af6900bc"
+      url "https://github.com/caldrin-dev/warden/releases/download/v0.31.0/warden-0.31.0-linux-amd64.tar.gz"
+      sha256 "0918af76ba2562d77787a855c14269cf7835f5f1bbc8744eec15eb055099b235"
     end
   end
 
