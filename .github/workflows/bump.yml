@@ -24,15 +24,13 @@ name: bump
 # environment only when there is something to propose. Each leg downloads its
 # own artifact alone and stops if there is none.
 #
-# HOMEBREW_TAP_TOKEN, a secret of the homebrew-bump environment, which only main
-# can use, is a fine-grained token limited to this repository, with read and write
-# access to its contents and pull requests and none to its workflows. Only
-# `propose` sees it. When it expires, `propose` fails: replace it, then rerun.
+# Only main can use homebrew-bump. Only propose uses the dedicated tap App
+# to mint a short-lived token for this repository. No workflow write access.
 #
 # main requires signed commits, and GitHub signs a commit made through the API
 # only for an app, such as the job's own GITHUB_TOKEN, never for a personal token.
 # So `propose` writes the formula's commit with GITHUB_TOKEN, which may write
-# contents in that job alone, and opens the pull request with HOMEBREW_TAP_TOKEN:
+# contents in that job alone, and opens the pull request with the tap App token:
 # a pull request opened with GITHUB_TOKEN would start no workflow, so the required
 # checks would never run.
 
@@ -192,9 +190,17 @@ jobs:
       # The commit is made through the API with GITHUB_TOKEN, so it carries
       # GitHub's signature, not the maintainer's. It passes CI's scope check only
       # because it changes only the checked formula, as a regular file.
+      - name: Mint a token for this repository
+        id: tap
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.TAP_APP_CLIENT_ID }}
+          private-key: ${{ secrets.TAP_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
       - name: Open a pull request for the formula, with auto-merge on
         env:
-          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          GH_TOKEN: ${{ steps.tap.outputs.token }}
           COMMIT_TOKEN: ${{ github.token }}
           NAME: ${{ matrix.formula }}
           REPO: ${{ github.repository }}
@@ -250,7 +256,7 @@ jobs:
             # A previous run can have written the branch or commit before the PR API failed.
             resume=true
           elif [ "$status" != 404 ]; then
-            echo "::error::cannot check for a branch $branch (HTTP ${status:-none}): is HOMEBREW_TAP_TOKEN valid?"
+            echo "::error::cannot check for a branch $branch (HTTP ${status:-none}). Check the tap App installation."
             exit 1
           fi
           # The branch starts from main as the API reports it, never from a commit
