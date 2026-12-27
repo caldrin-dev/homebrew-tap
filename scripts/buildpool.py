@@ -10,7 +10,7 @@ from pathlib import Path
 
 # The workflow runs Python in isolated mode and checks code out from the base.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import landfall
+import shared
 
 REPO = "caldrin-dev/buildpool"
 SIGNERS = Path(__file__).resolve().parent.parent / "buildpool-release-signers"
@@ -73,7 +73,7 @@ def release_version(release: dict) -> str | None:
 
 
 def gh_json(endpoint: str, *args: str):
-    return json.loads(landfall.run(["gh", "api", "--hostname", "github.com", *args, endpoint], f"looking up {endpoint}"))
+    return json.loads(shared.run(["gh", "api", "--hostname", "github.com", *args, endpoint], f"looking up {endpoint}"))
 
 
 def stable_versions() -> list[str]:
@@ -85,17 +85,17 @@ def stable_versions() -> list[str]:
 def verify_tag(version: str) -> str:
     ref = f"refs/tags/v{version}"
     with tempfile.TemporaryDirectory() as tmp:
-        landfall.git(Path(tmp), "init", "--bare", "-q")
-        landfall.git(Path(tmp), "fetch", "-q", "--no-tags", "--depth=1",
+        shared.git(Path(tmp), "init", "--bare", "-q")
+        shared.git(Path(tmp), "fetch", "-q", "--no-tags", "--depth=1",
                      f"https://github.com/{REPO}.git", f"+{ref}:{ref}")
-        if landfall.git(Path(tmp), "cat-file", "-t", ref).strip() != b"tag":
+        if shared.git(Path(tmp), "cat-file", "-t", ref).strip() != b"tag":
             raise UntrustedTag(f"v{version} is a lightweight tag")
-        raw = landfall.git(Path(tmp), "cat-file", "tag", ref)
+        raw = shared.git(Path(tmp), "cat-file", "tag", ref)
         try:
-            commit, _, _ = landfall.split_tag(raw, version)
-            landfall.git(Path(tmp), "-c", "gpg.format=ssh",
+            commit, _, _ = shared.split_tag(raw, version)
+            shared.git(Path(tmp), "-c", "gpg.format=ssh",
                          "-c", f"gpg.ssh.allowedSignersFile={SIGNERS}", "verify-tag", ref)
-        except landfall.LandfallError as exc:
+        except shared.ReleaseError as exc:
             raise UntrustedTag(f"v{version} does not have a trusted release tag signature") from exc
         return commit
 
@@ -124,7 +124,7 @@ def verified_checksums(version: str) -> dict[str, str]:
     commit = verify_tag(version)
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "SHA256SUMS"
-        landfall.run(["gh", "release", "download", f"v{version}", "--repo", REPO,
+        shared.run(["gh", "release", "download", f"v{version}", "--repo", REPO,
                       "--pattern", path.name, "--dir", tmp], f"downloading v{version} checksums")
         ref = f"refs/tags/v{version}"
         tag = f"v{version}"
@@ -133,11 +133,11 @@ def verified_checksums(version: str) -> dict[str, str]:
         if tag in LEGACY_BUNDLES:
             bundle = Path(tmp) / "attestation.jsonl"
             blob = LEGACY_BUNDLES[tag]
-            bundle.write_bytes(landfall.run(
+            bundle.write_bytes(shared.run(
                 ["gh", "api", f"repos/{REPO}/git/blobs/{blob}", "-H", "Accept: application/vnd.github.raw+json"],
                 f"retrieving the archived attestation for {tag}"))
             options = ["--bundle", str(bundle)]
-        landfall.run(["gh", "attestation", "verify", str(path), f"--repo={signer}", *options,
+        shared.run(["gh", "attestation", "verify", str(path), f"--repo={signer}", *options,
                       f"--cert-identity=https://github.com/{signer}/.github/workflows/release.yml@{ref}", f"--source-ref={ref}",
                       f"--source-digest={commit}", "--deny-self-hosted-runners"],
                      f"verifying v{version} checksums")
@@ -186,15 +186,15 @@ end
 
 def check_floor(version: str, new: bytes, base: bytes | None, history: list[str]) -> None:
     current = version_key(version)
-    if base is not None and new != base and current <= version_key(landfall.decoded_version(base, FORMULA)):
+    if base is not None and new != base and current <= version_key(shared.decoded_version(base, FORMULA)):
         raise BuildpoolError("Buildpool must advance to a newer release")
     if any(current < version_key(previous) for previous in history):
         raise BuildpoolError(f"the tap has already shipped a release newer than {version}")
 
 
 def update() -> None:
-    existing = landfall.formula_at(Path("."), "HEAD", FORMULA)
-    installed = landfall.decoded_version(existing, FORMULA) if existing is not None else None
+    existing = shared.formula_at(Path("."), "HEAD", FORMULA)
+    installed = shared.decoded_version(existing, FORMULA) if existing is not None else None
     for version in stable_versions():
         # The base commit already verified the exact formula of this version.
         if version == installed:
@@ -204,26 +204,26 @@ def update() -> None:
         except UntrustedTag as exc:
             print(f"warning: skipping {exc}", file=sys.stderr)
             continue
-        check_floor(version, formula, existing, landfall.history(Path("."), "HEAD", FORMULA))
+        check_floor(version, formula, existing, shared.history(Path("."), "HEAD", FORMULA))
         Path(FORMULA).write_bytes(formula)
         print(version)
         return
 
 
 def check_tree(change: Path, base: Path, offline: bool) -> None:
-    modes = landfall.tree_modes(change, "HEAD")
-    previous = landfall.formula_at(base, "HEAD", FORMULA)
+    modes = shared.tree_modes(change, "HEAD")
+    previous = shared.formula_at(base, "HEAD", FORMULA)
     mode = modes.get(FORMULA)
     if mode is None and previous is None:
         return
     if mode != "100644":
         raise BuildpoolError(f"{FORMULA} must be a regular file")
-    actual = landfall.formula_at(change, "HEAD", FORMULA)
+    actual = shared.formula_at(change, "HEAD", FORMULA)
     if offline and actual == previous:
         return
     assert actual is not None
-    version = landfall.decoded_version(actual, FORMULA)
-    check_floor(version, actual, previous, landfall.history(base, "HEAD", FORMULA))
+    version = shared.decoded_version(actual, FORMULA)
+    check_floor(version, actual, previous, shared.history(base, "HEAD", FORMULA))
     if actual != render(version):
         raise BuildpoolError(f"{FORMULA} does not match the published, attested release")
 
@@ -237,5 +237,5 @@ if __name__ == "__main__":
                 check_tree(Path(change), Path(base), mode == "offline")
             case _:
                 raise BuildpoolError("usage: buildpool.py update | check-tree CHANGE BASE offline|online")
-    except (BuildpoolError, landfall.LandfallError, OSError, ValueError) as exc:
+    except (BuildpoolError, shared.ReleaseError, OSError, ValueError) as exc:
         sys.exit(f"error: {exc}")

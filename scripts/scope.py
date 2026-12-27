@@ -24,7 +24,7 @@ import sys
 from pathlib import Path
 
 # The formulae the bump workflow may bump on its own.
-FORMULAE = ("warden", "landfall", "buildpool")
+FORMULAE = ("warden", "buildpool")
 MAINTAINER_SIGNERS = Path(__file__).resolve().parent.parent / "maintainer-signers"
 REGULAR_FILE = "100644"
 
