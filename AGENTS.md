@@ -28,13 +28,10 @@ The database runs as a local Dolt server that `bd` starts on demand. Its data li
 | `release-signers` | the warden-release keys the manifest must be signed with, a copy of those in warden's `docs/release-signers` |
 | `scripts/scope.py` | CI's `scope` check: a pull request that does more than bump a formula in its `FORMULAE` needs every commit signed by a key in `maintainer-signers` |
 | `maintainer-signers` | the maintainer's commit keys |
-| `Formula/landfall.rb` | landfall's formula, byte for byte the `landfall.rb` a stable landfall release ships, written by `scripts/landfall.py fetch`; never edit it by hand. It arrives with the first stable release |
-| `scripts/landfall.py` | fetches that asset once the release's signed tag and its attestation check out, never going back; CI runs its `check-tree` |
-| `landfall-release-signers` | the landfall-release key the release tag must be signed with, a copy of landfall's `crates/cli/assets/release-signers` |
+| `scripts/shared.py` | what `scripts/buildpool.py` uses to run commands, read git without the user's configuration, parse a signed tag and read a formula's versions |
 | `Formula/buildpool.rb` | Buildpool's formula, written by `scripts/buildpool.py`; never edit it by hand |
 | `scripts/buildpool.py` | renders Buildpool from the published stable release after verifying the signed tag and attested checksum manifest |
 | `buildpool-release-signers` | allowed SSH signing keys for Buildpool release tags |
-| `scripts/testdata/v0.1.0-rc.1/` | landfall 0.1.0-rc.1's real tag object and its `landfall.rb`, saved as `asset` because check-tree refuses any other file named `landfall.rb`; test fixtures only |
 | `.github/workflows/bump.yml` | every hour, renders each formula from its project's latest release and opens an auto-merging pull request for each that changed, one matrix leg per formula |
 
 ## Changes
@@ -47,17 +44,6 @@ The database runs as a local Dolt server that `bd` starts on demand. Its data li
 - When warden's release key changes, update `release-signers` in the same way as
   warden's list: add the new key, and keep the old one only while a formula still
   needs it.
-- landfall's formula is written by landfall's release workflow, so a change to its
-  shape goes in landfall and reaches this repository with the next release. When
-  landfall's release key changes, update `landfall-release-signers` the same way
-  as `release-signers`, and compare it with the fingerprints in landfall's
-  `SECURITY.md`.
-- landfall's first formula is added by a commit signed with the maintainer's key:
-  run `python3 -I scripts/landfall.py fetch <version> Formula/landfall.rb` for the
-  first stable release and commit that file alone. `bump` skips landfall until the
-  file exists, and could not add it anyway: `scope` passes an unsigned pull request
-  only when it modifies an existing formula, or adds Buildpool's first formula (next
-  bullet). Every later bump is automatic.
 - Buildpool's formula is written by `scripts/buildpool.py` from its published
   stable release. `bump` adds it when it is absent and updates it after that,
   taking the highest stable release whose tag verifies. `scope` passes an unsigned
@@ -66,41 +52,17 @@ The database runs as a local Dolt server that `bd` starts on demand. Its data li
   `buildpool-release-signers` are regular files on the base. A later bump modifies
   it without the maintainer's signature, like the others; any other change to it
   needs every commit signed by a key in `maintainer-signers`.
-- CI's `landfall-manifest` job also checks Buildpool's formula: it runs
+- CI's `landfall-manifest` job checks Buildpool's formula: it runs
   `scripts/buildpool.py check-tree` from the base commit, with the base's
   `buildpool-release-signers`, and checks the formula against its release's signed
   tag and attested checksums. On a pull request it does not re-verify a formula
-  that is unchanged from the base.
-- Release candidates are never published here: `scripts/landfall.py` refuses a
-  pre-release version and a release GitHub marks as a pre-release. To try the
-  checks on one, `fetch --allow-prerelease <version> <file>` writes only a new
-  file outside any git repository.
-- CI's `landfall-manifest` runs `scripts/landfall.py check-tree` and
-  `landfall-release-signers` from the base commit, as `manifest` does for warden,
-  and reads the change from git as data. It refuses another file Homebrew could
-  take for landfall's formula (`landfall.rb` in any case anywhere else,
-  `Formula/**/landfall*.rb`, an `Aliases/` entry named or pointing at landfall, or a
-  `formula_renames.json` or `tap_migrations.json` that mentions it), a change that
-  deletes the formula (the maintainer
-  merges that by hand if it is meant), a changed formula that is not strictly newer
-  than the one it replaces, and a version below the highest the formula has had on
-  `main`. The change's own script runs only when the base has no part of landfall's
-  check, which is the pull request that adds it; a base with some of it but not all
-  fails. `check-tree` and `scope` together are the guarantee: `scope` refuses any
-  new file without the maintainer's signature, except Buildpool's first formula,
-  which `landfall-manifest` verifies. `scope`'s refusal covers what `check-tree`
-  does not look for, such as an external command.
-- Once `Formula/landfall.rb` exists, a pull request that changes it, and every push
-  to `main`, re-verify it over the network: if landfall's release, its asset or
-  its attestation goes away, or GitHub's API is down, `landfall-manifest` fails
-  there. A pull request that leaves the formula as the base has it skips the
-  network checks and still runs the offline ones.
+  that is unchanged from the base. The job and `landfall-formula`, which installs
+  Buildpool, keep these names because the `main` ruleset requires them.
 - Before you push:
 
   ```sh
   python3 -I -m unittest discover -s scripts -p 'test_*.py'
   python3 -I scripts/formula.py check Formula/warden.rb   # needs gh, logged in
-  python3 -I scripts/landfall.py check-tree . HEAD . origin/main   # needs gh, logged in, once the formula exists
   python3 -I scripts/scope.py . origin/main HEAD
   brew style pecheriere/tap/warden
   brew audit --strict --online pecheriere/tap/warden
@@ -114,7 +76,7 @@ The database runs as a local Dolt server that `bd` starts on demand. Its data li
   approved. `main` takes squash merges only, and commits must be signed.
 - Anything but a formula bump needs every commit signed by a key in
   `maintainer-signers`, or `scope` fails. A change to `scripts/`,
-  `release-signers`, `landfall-release-signers`, `buildpool-release-signers`,
+  `release-signers`, `buildpool-release-signers`,
   `maintainer-signers` or the workflows changes what lets a bump merge by itself:
   only the maintainer merges one, after reading it. This overrides any general
   rule that lets an agent merge its own pull requests.

@@ -34,8 +34,8 @@ class BuildpoolTest(unittest.TestCase):
         with (
             patch.object(buildpool, "stable_versions", return_value=["0.2.0", "0.1.0"]),
             patch.object(buildpool, "render", side_effect=[failure, b"verified formula"]),
-            patch.object(buildpool.landfall, "formula_at", return_value=None),
-            patch.object(buildpool.landfall, "history", return_value=[]),
+            patch.object(buildpool.shared, "formula_at", return_value=None),
+            patch.object(buildpool.shared, "history", return_value=[]),
             patch.object(Path, "write_bytes") as write,
             contextlib.redirect_stderr(io.StringIO()) as errors,
             contextlib.redirect_stdout(io.StringIO()) as output,

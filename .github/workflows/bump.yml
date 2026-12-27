@@ -4,9 +4,7 @@ name: bump
 #
 # `render` writes the formulae with this repository's own scripts, from main, and
 # holds no secret: scripts/formula.py refuses warden's manifest unless its
-# signature verifies against release-signers, and scripts/landfall.py refuses
-# landfall's formula unless its tag's signature verifies against
-# landfall-release-signers and its build provenance attestation checks out.
+# signature verifies against release-signers.
 # Buildpool requires a signed tag and the attested checksums of a stable release.
 # Every verifier refuses a version older than main's.
 #
@@ -54,7 +52,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        formula: [warden, landfall, buildpool]
+        formula: [warden, buildpool]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -62,8 +60,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The whole history: landfall.py's floor is the highest version
-          # Formula/landfall.rb has had.
+          # The whole history: buildpool.py's floor is the highest version
+          # Formula/buildpool.rb has had.
           fetch-depth: 0
           persist-credentials: false
       - name: Render warden's formula from its latest release
@@ -78,22 +76,6 @@ jobs:
           fi
           echo "${tag#v}" > "$RUNNER_TEMP/version"
           python3 -I scripts/formula.py render "${tag#v}" Formula/warden.rb
-      - name: Fetch landfall's formula from its latest release
-        if: matrix.formula == 'landfall'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if ! git cat-file -e HEAD:Formula/landfall.rb 2> /dev/null; then
-            echo "main has no Formula/landfall.rb yet: the first one comes in a commit the maintainer signs."
-            exit 0
-          fi
-          tag=$(gh api repos/pecheriere/landfall/releases/latest --jq .tag_name)
-          if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::landfall's latest release is not a release version: $tag"
-            exit 1
-          fi
-          echo "${tag#v}" > "$RUNNER_TEMP/version"
-          python3 -I scripts/landfall.py fetch "${tag#v}" Formula/landfall.rb
       - name: Render Buildpool's formula from its latest signed stable release
         if: matrix.formula == 'buildpool'
         env:
@@ -153,7 +135,7 @@ jobs:
           formulae=()
           while IFS= read -r name; do
             [ -n "$name" ] || continue
-            if ! [[ "$name" =~ ^formula-(warden|landfall|buildpool)$ ]]; then
+            if ! [[ "$name" =~ ^formula-(warden|buildpool)$ ]]; then
               echo "::error::this run has an artifact render does not make: $name"
               exit 1
             fi
@@ -208,7 +190,7 @@ jobs:
           version=$(cat formula/version)
           base_commit=$(cat formula/base-commit)
           base_blob=$(cat formula/base-blob)
-          if ! [[ "$NAME" =~ ^(warden|landfall|buildpool)$ && "$REPO" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ \
+          if ! [[ "$NAME" =~ ^(warden|buildpool)$ && "$REPO" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ \
               && "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$base_commit" =~ $sha ]]; then
             echo "::error::the render job's output for $NAME is malformed"
             exit 1

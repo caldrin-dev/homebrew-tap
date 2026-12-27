@@ -15,13 +15,8 @@ binary for macOS on Apple silicon, and for Linux on x86-64 and arm64.
   [agent usage](https://github.com/caldrin-dev/warden/blob/main/docs/agent-usage.md#the-plugin-from-homebrew)
   says how to load it.
 
-- [landfall](https://github.com/pecheriere/landfall)'s `landfall`, the command line
-  for landfall's continuous delivery for self-hosters. Its formula arrives with
-  landfall's first stable release; release candidates are never published here.
-
-  ```sh
-  brew install pecheriere/tap/landfall
-  ```
+- `buildpool`, the remote build pool client and controller; see
+  [Buildpool](#buildpool).
 
 Naming the formula in full also tells Homebrew to trust it, which it needs for a
 tap outside its own. After that, `brew upgrade` updates the command with
@@ -44,23 +39,12 @@ To check a binary yourself, follow warden's
 [verifying a release](https://github.com/caldrin-dev/warden/blob/main/docs/verifying-releases.md):
 the archive Homebrew downloaded is in `brew --cache pecheriere/tap/warden`.
 
-landfall's formula is the one its release ships, `landfall.rb`, byte for byte.
-CI accepts it only if the release's tag carries a good signature from the key in
-[`landfall-release-signers`](landfall-release-signers), this repository's own copy,
-and GitHub's build provenance attestation shows that landfall's release workflow
-built the file, on GitHub's runners, from the commit that tag names. A stolen
-GitHub token could run landfall's release workflow, but it could not sign the tag.
-CI also refuses a landfall version older than the formula it replaces or than any
-landfall version this tap has had, and another file through which Homebrew could
-take something else for landfall's formula. That check and `scope`, below,
-together keep anything but the verified formula out of a bump.
-
 ## Buildpool
 
 After the first signed stable release lands, install the CLI and controller with
 `brew install pecheriere/tap/buildpool`. The controller command is `buildpool serve`.
 The tap watches published stable Buildpool releases on the same schedule as
-Warden and Landfall. It verifies the release tag against
+Warden. It verifies the release tag against
 [`buildpool-release-signers`](buildpool-release-signers) and checks that the tagged
 GitHub Actions build attested its checksum manifest for that commit. It renders
 the formula from those checksums, then verifies and tests the formula before
@@ -69,7 +53,7 @@ merging. Both the first formula and later updates use this path.
 ## How a release gets here
 
 1. The maintainer publishes a release: warden's with its signed manifest,
-   landfall's from a signed tag. That is the step a person takes.
+   Buildpool's from a signed tag. That is the step a person takes.
 2. This repository's hourly `bump` workflow reads each project's latest release,
    writes the formula with this repository's scripts and opens a pull request
    here, with auto-merge on. Its token can write to this repository only.
@@ -86,15 +70,9 @@ the Git signer. The grant permits signing during its lifetime. Review
 changes to verification policy before merging. Each project still has
 its own release keys.
 
-So landfall's first formula is added by hand: `bump` skips landfall until
-`Formula/landfall.rb` exists, and its pull request would add a file, which
-`scope` refuses. A person, or an agent with the maintainer's commit key, runs
-`python3 -I scripts/landfall.py fetch <version> Formula/landfall.rb` for the first
-stable release and commits the file, signed. Every later bump is automatic.
-
 ## License
 
-MIT or Apache-2.0, at your option, like warden and landfall.
+MIT or Apache-2.0, at your option, like warden.
 
 Warden releases through 0.22.0 retain the original formula URLs and
 `pecheriere/warden` workflow identity. Later releases use
