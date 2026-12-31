@@ -13,7 +13,7 @@ attribution lines (`Co-Authored-By`, session links, "Generated with").
 
 Work in this repository is tracked with [beads](https://github.com/gastownhall/beads) (`bd`), prefix `tap-`, not GitHub issues. GitHub issues stay open for outside reports; each one is triaged into a bead and linked. Pull requests name the bead they deliver.
 
-- `bd prime` loads the workflow; `bd ready` lists work with no blockers.
+- `bd ready` lists work with no blockers.
 - Create a bead before starting work, claim it (`bd update <id> --claim`) and close it when the change merges.
 - No markdown TODO lists: tasks are beads.
 
