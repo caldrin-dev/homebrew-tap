@@ -1,4 +1,4 @@
-# pecheriere/homebrew-tap
+# caldrin-dev/homebrew-tap
 
 The Homebrew tap for these commands. Each formula installs the release's prebuilt
 binary for macOS on Apple silicon, and for Linux on x86-64 and arm64.
@@ -7,7 +7,7 @@ binary for macOS on Apple silicon, and for Linux on x86-64 and arm64.
   to ask a warden broker for access:
 
   ```sh
-  brew install pecheriere/tap/warden
+  brew install caldrin-dev/tap/warden
   ```
 
   Releases after 0.29.0 also install warden's Claude Code plugin, in
@@ -37,12 +37,12 @@ workflow makes the same checks before it writes a formula.
 
 To check a binary yourself, follow warden's
 [verifying a release](https://github.com/caldrin-dev/warden/blob/main/docs/verifying-releases.md):
-the archive Homebrew downloaded is in `brew --cache pecheriere/tap/warden`.
+the archive Homebrew downloaded is in `brew --cache caldrin-dev/tap/warden`.
 
 ## Buildpool
 
 After the first signed stable release lands, install the CLI and controller with
-`brew install pecheriere/tap/buildpool`. The controller command is `buildpool serve`.
+`brew install caldrin-dev/tap/buildpool`. The controller command is `buildpool serve`.
 The tap watches published stable Buildpool releases on the same schedule as
 Warden. It verifies the release tag against
 [`buildpool-release-signers`](buildpool-release-signers) and checks that the tagged
