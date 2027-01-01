@@ -1,22 +1,22 @@
 class Buildpool < Formula
   desc "Remote build pool client and controller"
   homepage "https://github.com/caldrin-dev/buildpool"
-  version "0.15.0"
+  version "0.16.0"
 
   on_macos do
     depends_on arch: :arm64
-    url "https://github.com/caldrin-dev/buildpool/releases/download/v0.15.0/buildpool-0.15.0-macos-arm64.tar.gz"
-    sha256 "c0fc121d74d57f1884d0789e648e3e038351a1c3210c8ebebe17fdbb7dba18ec"
+    url "https://github.com/caldrin-dev/buildpool/releases/download/v0.16.0/buildpool-0.16.0-macos-arm64.tar.gz"
+    sha256 "48723ed4487c1f4eb59eed5ec399360730417f882b88184c83b00fd7589f77fb"
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/caldrin-dev/buildpool/releases/download/v0.15.0/buildpool-0.15.0-linux-arm64.tar.gz"
-      sha256 "e09d4400dcf17619dfdf96774ce76ebcf716e6355ba7413a2d194d99c06fd993"
+      url "https://github.com/caldrin-dev/buildpool/releases/download/v0.16.0/buildpool-0.16.0-linux-arm64.tar.gz"
+      sha256 "05ccdfc29e88358b4f7758ef061501437f019a36ce40bf6812ef296caa4740f2"
     end
     on_intel do
-      url "https://github.com/caldrin-dev/buildpool/releases/download/v0.15.0/buildpool-0.15.0-linux-amd64.tar.gz"
-      sha256 "b8d398bca537ce4fd7c75bb2d0f1fd04028a95f5e350225cc0a29428a6aa5045"
+      url "https://github.com/caldrin-dev/buildpool/releases/download/v0.16.0/buildpool-0.16.0-linux-amd64.tar.gz"
+      sha256 "037641f36773fdc0243eb17b7030db9116123cc9b33290abe39601b5db7cfa19"
     end
   end
 
